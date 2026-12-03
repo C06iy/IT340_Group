@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dossier profile</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<!-- Public page for ONE user. The username comes from ?u=name or from the subdomain (name.dossier.org). -->
+<body data-page="site">
+<div id="app" v-cloak>
+  <header class="bar">
+    <div class="bar-inner">
+      <a class="brand" href="index.html" aria-label="Dossier home">Dossier<small>.org</small></a>
+      <div class="mid">
+        <form class="search" role="search" autocomplete="off" @submit.prevent="show">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+          <input type="search" placeholder="Search profiles" aria-label="Search profiles" v-model="query" @input="show" @focus="show">
+          <ul class="results" :hidden="!open">
+            <li class="hd">Profiles</li>
+            <li class="none" v-if="!query.trim()">Type a name, portfolio or LinkedIn link.</li>
+            <li class="none" v-else-if="loading">Searching...</li>
+            <li class="none" v-else-if="error">{{ error }}</li>
+            <li class="none" v-else-if="!results.length">No profiles found.</li>
+            <li class="row" v-for="p in results" :key="p.username">
+              <a class="u" :href="'site.html?u=' + p.username">{{ p.username }}.dossier.org</a>
+              <div class="d">{{ p.title || p.headline || 'No title yet' }}</div>
+            </li>
+          </ul>
+        </form>
+      </div>
+      <div class="action">
+        <template v-if="user">
+          <a class="btn" href="dashboard.html">My page</a>
+          <button class="btn ghost" type="button" @click="logout">Sign out</button>
+        </template>
+        <a class="btn" href="login.html" v-else>Login / Register</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- :style sets the CSS variable --accent from the owner's chosen color. -->
+  <main class="wrap sitepage" v-if="site" :style="{ '--accent': site.accent }">
+    <div class="accent-bar"></div>
+    <p class="eyebrow">{{ site.username }}.dossier.org</p>
+    <h1>{{ site.title || site.username }}</h1>
+    <p class="headline" v-if="site.headline">{{ site.headline }}</p>
+    <div class="stats">
+      <span>{{ site.followers }} follower{{ site.followers === 1 ? '' : 's' }}</span>
+      <span>{{ site.favorites }} favorite{{ site.favorites === 1 ? '' : 's' }}</span>
+      <span v-if="average">{{ average }} / 5 from {{ rated }} review{{ rated === 1 ? '' : 's' }}</span>
+    </div>
+
+    <div class="row-btns top">
+      <a class="btn" v-if="isOwner" href="dashboard.html">Edit my page</a>
+      <template v-else>
+        <button class="btn" type="button" @click="toggle('follow')">{{ site.is_following ? 'Following' : 'Follow' }}</button>
+        <button class="btn ghost" type="button" @click="toggle('favorite')">{{ site.is_favorite ? '★ Favorited' : '☆ Favorite' }}</button>
+      </template>
+    </div>
+    <p class="msg err" role="status">{{ actionMsg }}</p>
+
+    <p class="bio" v-if="site.bio">{{ site.bio }}</p>
+
+    <!-- Embedded resume + social links (deliverable 3). Every URL passes through safeHref(). -->
+    <section v-if="hasLinks">
+      <h2 class="sec">Find me</h2>
+      <div class="row-btns">
+        <a class="btn" v-if="safeHref(site.resume_url)" :href="safeHref(site.resume_url)" target="_blank" rel="noopener noreferrer">Resume</a>
+        <a class="btn ghost" v-if="safeHref(site.linkedin_url)" :href="safeHref(site.linkedin_url)" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <a class="btn ghost" v-if="safeHref(site.portfolio_url)" :href="safeHref(site.portfolio_url)" target="_blank" rel="noopener noreferrer">Portfolio</a>
+        <a class="btn ghost" v-for="(l, i) in site.links" :key="'l' + i" :href="safeHref(l.url)" target="_blank" rel="noopener noreferrer">{{ l.label || l.url }}</a>
+      </div>
+    </section>
+
+    <section v-if="site.images.length">
+      <h2 class="sec">Pictures</h2>
+      <div class="gallery">
+        <figure v-for="(img, i) in site.images" :key="'i' + i">
+          <img :src="safeHref(img.url) || null" :alt="img.caption" loading="lazy" referrerpolicy="no-referrer">
+          <figcaption v-if="img.caption">{{ img.caption }}</figcaption>
+        </figure>
+      </div>
+
+    <!-- Freeform tool blocks (deliverable 4). Text is printed with {{ }} (auto-escaped), never v-html. -->
+    <section class="blocks" v-if="site.blocks.length">
+      <template v-for="(b, i) in site.blocks" :key="'b' + i">
+        <h2 class="sec" v-if="b.type === 'heading'">{{ b.text }}</h2>
+        <p class="b-p" v-else-if="b.type === 'text'">{{ b.text }}</p>
+        <blockquote v-else-if="b.type === 'quote'">{{ b.text }}</blockquote>
+        <p v-else-if="b.type === 'button'"><a class="btn" :href="safeHref(b.url)" target="_blank" rel="noopener noreferrer">{{ b.text }}</a></p>
+        <figure v-else-if="b.type === 'image'"><img :src="safeHref(b.url) || null" :alt="b.text" loading="lazy" referrerpolicy="no-referrer"><figcaption v-if="b.text">{{ b.text }}</figcaption></figure>
+        <hr v-else-if="b.type === 'divider'">
+      </template>
+    </section>
+
+    <!-- Comments and reviews (deliverables 5 and 9). -->
+    <section class="comments">
+      <h2 class="sec">Comments &amp; reviews</h2>
+      <form class="panel" v-if="user" @submit.prevent="postComment">
+        <label for="cbody">Leave a comment</label>
+        <textarea id="cbody" rows="3" maxlength="1000" v-model="draft.body"></textarea>
+        <div class="grid2">
+          <div>
+            <label for="crate">Rating (optional)</label>
+            <select id="crate" v-model.number="draft.rating">
+              <option :value="0">No rating</option>
+              <option v-for="n in 5" :key="n" :value="n">{{ n }} star{{ n === 1 ? '' : 's' }}</option>
+            </select>
+          </div>
+          <div><button class="btn" type="submit" :disabled="posting">Post</button></div>
+        </div>
+        <p class="msg" :class="commentMsg.kind" role="status">{{ commentMsg.text }}</p>
+      </form>
+      <p v-else><a href="login.html">Sign in</a> to comment.</p>
+
+      <p class="none" v-if="!comments.length">No comments yet.</p>
+      <article class="comment" v-for="c in comments" :key="c.id">
+        <div class="meta">
+          <a :href="'site.html?u=' + c.author">{{ c.author }}</a>
+          <span class="stars" v-if="c.rating">{{ stars(c.rating) }}</span>
+          <time>{{ formatDate(c.created_at) }}</time>
+          <button class="btn ghost small" type="button" v-if="user && (c.author === user.username || isOwner)" @click="removeComment(c)">Delete</button>
+        </div>
+        <p>{{ c.body }}</p>
+      </article>
+    </section>
+  </main>
+
+  <main class="wrap sitepage" v-else>
+    <p class="msg" :class="pageError ? 'err' : ''">{{ pageError || 'Loading...' }}</p>
+  </main>
+</div>
+<script src="vue.global.prod.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
