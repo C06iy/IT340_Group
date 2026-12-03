@@ -342,3 +342,100 @@ a { color: inherit; }
   .btn { transition: filter 0.15s; }
 }
  
+
+/* =====================================================================
+   Additions for the Vue version (everything below is new)
+   ===================================================================== */
+
+/* Hides un-compiled {{ }} text until Vue mounts. (Moved here from inline <style> tags.) */
+[v-cloak] { display: none; }
+
+/* Header extras */
+.action { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.who { font-family: var(--font-mono); font-size: 0.85rem; }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn.small { padding: 5px 10px; font-size: 0.8rem; }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; filter: none; }
+.results a.u { display: block; text-decoration: none; }
+.results a.u:hover { text-decoration: underline; }
+.results .links { display: flex; gap: 12px; }
+.results .links a { color: var(--accent); }
+
+/* Featured sites: three small Neocities-style windows (deliverable 7) */
+.featured { border-top: 1px solid var(--line); padding-block: clamp(40px, 6vw, 72px); }
+.featured h2 {
+  font-family: var(--font-display); font-weight: 700; font-size: clamp(1.4rem, 3vw, 2rem);
+  letter-spacing: -0.02em; margin: 8px 0 28px; text-wrap: balance;
+}
+.win-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.win { display: block; text-decoration: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.win:hover { border-color: var(--accent); }
+.win-bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--paper); border-bottom: 1px solid var(--line); }
+.win-bar i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+.win-bar span { margin-left: auto; font: 400 0.7rem var(--font-mono); color: var(--muted); }
+.win-body { min-height: 110px; display: grid; place-items: center; padding: 16px; text-align: center; font: 400 0.85rem var(--font-mono); color: var(--muted); }
+
+/* Dashboard + public site pages */
+.dash, .sitepage { padding-block: 32px 72px; }
+.dash h1, .sitepage h1 {
+  font-family: var(--font-display); font-weight: 700; font-size: clamp(1.6rem, 4vw, 2.4rem);
+  letter-spacing: -0.02em; margin: 6px 0 10px; overflow-wrap: anywhere;
+}
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 22px; margin-block: 18px; display: grid; gap: 14px; }
+.panel h2 { font: 500 0.8rem var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.panel label {
+  display: block; font: 500 0.75rem var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 6px;
+}
+.panel input, .panel textarea, .panel select {
+  width: 100%; font: 400 1rem var(--font-body); color: var(--ink); background: var(--paper);
+  border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px;
+}
+.panel textarea { resize: vertical; }
+.panel input[type="color"] { width: 80px; height: 42px; padding: 2px; }
+.panel input[type="file"] { padding: 7px; width: auto; max-width: 100%; }
+.panel select { width: auto; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: end; }
+.item { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; }
+.block { display: grid; gap: 8px; padding: 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; }
+.block .tag { font: 500 0.75rem var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-right: auto; }
+.row-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.hint { color: var(--muted); font-size: 0.85rem; margin: 0; }
+.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.notice { background: var(--surface); border: 1px solid var(--ok); color: var(--ok); border-radius: 4px; padding: 10px 14px; }
+.savebar { position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); display: flex; justify-content: flex-end; margin-block: 8px; }
+.savebar .btn { box-shadow: 0 6px 20px rgb(0 0 0 / 0.2); }
+
+.sitepage .accent-bar { height: 6px; background: var(--accent); border-radius: 3px; margin-bottom: 24px; }
+.sitepage .eyebrow { color: var(--accent); }
+.headline { font-size: 1.25rem; color: var(--muted); margin: 0 0 12px; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px 18px; font: 400 0.85rem var(--font-mono); color: var(--muted); }
+.row-btns.top { margin-block: 18px 6px; }
+.bio { white-space: pre-line; max-width: 70ch; font-size: 1.1rem; }
+.sec { font-family: var(--font-display); font-weight: 700; font-size: 1.4rem; letter-spacing: -0.02em; margin: 34px 0 12px; }
+.sitepage .btn:not(.ghost) { background: var(--accent); border-color: var(--accent); }
+.sitepage .btn.ghost { border-color: var(--accent); }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+.sitepage figure { margin: 0; }
+.sitepage figure img { width: 100%; border: 1px solid var(--line); border-radius: 4px; display: block; }
+.sitepage figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+.sitepage blockquote { border-left: 4px solid var(--accent); margin: 18px 0; padding: 4px 16px; font-size: 1.2rem; }
+.b-p { max-width: 70ch; white-space: pre-line; }
+.sitepage hr { border: 0; border-top: 1px solid var(--line); margin: 24px 0; }
+.comment { border-top: 1px solid var(--line); padding: 12px 0; }
+.comment p { margin: 6px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.comment .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font: 400 0.85rem var(--font-mono); color: var(--muted); }
+.stars { color: var(--accent); letter-spacing: 2px; }
+
+@media (max-width: 720px) {
+  .win-grid, .grid2 { grid-template-columns: minmax(0, 1fr); }
+  .item { grid-template-columns: minmax(0, 1fr); }
+  .panel { padding: 16px; }
+}
+
+/* Homepage: the header (and its search bar) scrolls with the page instead of staying pinned to the top. */
+body[data-page="home"] .bar { position: static; }
+
+/* Safety net: if Vue never starts, un-hide the page after 3s instead of leaving it blank. */
+@keyframes dossier-reveal { to { display: block; } }
+[v-cloak] { animation: dossier-reveal 0s 3s forwards; }
