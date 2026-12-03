@@ -6,26 +6,34 @@
   <title>Dossier</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="styles.css">
-  <style>[v-cloak] { display: none; }</style>
-
 </head>
+<!-- data-page tells script.js which Vue app to start on this page. -->
 <body data-page="home">
+<!-- v-cloak hides the raw {{ }} text until Vue has taken over (rule lives in styles.css). -->
 <div id="app" v-cloak>
   <header class="bar">
     <div class="bar-inner">
       <a class="brand" href="index.html" aria-label="Dossier home">Dossier<small>.org</small></a>
 
-      <div class="mid" ref="searchBox">
-        <form class="search" role="search" id="searchForm" autocomplete="off" @submit.prevent="showResults">
+      <div class="mid">
+        <!-- Search box: typing calls GET /api/sites/search through the backend (deliverable 8). -->
+        <form class="search" role="search" autocomplete="off" @submit.prevent="show">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
-          <input id="searchInput" type="search" placeholder="Search profiles" aria-label="Search profiles" aria-controls="results" :aria-expanded="String(open)"
-                 v-model="query" @input="showResults" @focus="showResults">
-          <ul class="results" id="results" :hidden="!open">
+          <input type="search" placeholder="Search profiles, portfolios, LinkedIn" aria-label="Search profiles"
+                 :aria-expanded="String(open)" v-model="query" @input="show" @focus="show" @click="show">
+          <ul class="results" :hidden="!open">
             <li class="hd">Profiles</li>
-            <li class="none" v-if="!results.length">No profiles found.</li>
-            <li class="row" v-for="p in results" :key="p.user">
-              <div class="u">{{ p.user }}.dossier.org</div>
-              <div class="d">{{ p.desc }}</div>
+            <li class="none" v-if="!query.trim()">Type a name, portfolio or LinkedIn link.</li>
+            <li class="none" v-else-if="loading">Searching...</li>
+            <li class="none" v-else-if="error">{{ error }}</li>
+            <li class="none" v-else-if="!results.length">No profiles found.</li>
+            <li class="row" v-for="p in results" :key="p.username">
+              <a class="u" :href="'site.html?u=' + p.username">{{ p.username }}.dossier.org</a>
+              <div class="d">{{ p.title || p.headline || 'No title yet' }}</div>
+              <div class="d links">
+                <a v-if="safeHref(p.linkedin_url)" :href="safeHref(p.linkedin_url)" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+                <a v-if="safeHref(p.portfolio_url)" :href="safeHref(p.portfolio_url)" target="_blank" rel="noopener noreferrer">Portfolio</a>
+              </div>
             </li>
           </ul>
         </form>
@@ -33,8 +41,9 @@
 
       <div class="action">
         <template v-if="user">
-          <span style="font-family: var(--font-mono); font-size: 0.85rem; margin-right: 10px;">{{ user.username }}</span>
-          <button class="btn" type="button" @click="logout">Sign out</button>
+          <span class="who">{{ user.username }}</span>
+          <a class="btn" href="dashboard.html">My page</a>
+          <button class="btn ghost" type="button" @click="logout">Sign out</button>
         </template>
         <a class="btn" href="login.html" v-else>Login / Register</a>
       </div>
@@ -47,6 +56,20 @@
       <h2>Creating and hosting your work, no matter the medium, is paramount to expressing yourself. Your own website should <em>never limit you</em> in reflecting that.</h2>
     </div>
 
+    <!-- Deliverable 7: Neocities-style featured sites. Three small "windows" with no sites yet;
+         each one only redirects to the homepage. Plain HTML: no data, no API call. -->
+    <section class="featured">
+      <div class="wrap">
+        <p class="eyebrow">Featured sites</p>
+        <h2>Coming soon: sites worth a look</h2>
+        <div class="win-grid">
+          <a class="win" href="index.html"><div class="win-bar"><i></i><i></i><i></i><span>site-1</span></div><div class="win-body">No featured site yet</div></a>
+          <a class="win" href="index.html"><div class="win-bar"><i></i><i></i><i></i><span>site-2</span></div><div class="win-body">No featured site yet</div></a>
+          <a class="win" href="index.html"><div class="win-bar"><i></i><i></i><i></i><span>site-3</span></div><div class="win-body">No featured site yet</div></a>
+        </div>
+      </div>
+    </section>
+
     <section class="tools">
       <div class="wrap">
         <p class="eyebrow">Freeform tools</p>
@@ -55,15 +78,17 @@
           <li class="tool"><span class="tab">Host</span><p><strong>Create your own profile</strong> to host one static website.</p></li>
           <li class="tool"><span class="tab">Share</span><p><strong>Share your own website</strong> with its own URL domain with everyone!</p></li>
           <li class="tool"><span class="tab">Embed</span><p><strong>Embed your own resumes, pictures,</strong> and link your social media accounts for finding your projects.</p></li>
-          <li class="tool"><span class="tab">Build</span><p><strong>Freeform tools</strong> to make your website's vision limitless and as expressive as you!</p></li>
+          <li class="tool"><span class="tab">Build</span><p><strong>Simple plug and play freeform tools</strong> to make your website's vision limitless and as expressive as you!</p></li>
           <li class="tool"><span class="tab">Follow</span><p><strong>Follow other people's profiles,</strong> and favorite and comment on their own webpages.</p></li>
           <li class="tool"><span class="tab">Export</span><p><strong>Export your webpage into a poster, resume or document</strong> for gigs you're advertising to play or host, for networking events where you'd like to leave an impression, or simply to keep a hard copy of your own written works. You keep it, and we help you build it.</p></li>
         </ul>
       </div>
     </section>
-
   </main>
+</div>
 
-  <script src="script.js"></script>
+<!-- Vue 3 from a CDN: no build step, so Apache only has to serve plain files. -->
+<script src="vue.global.prod.min.js"></script>
+<script src="script.js"></script>
 </body>
 </html>
