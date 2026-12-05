@@ -8,7 +8,7 @@ const authRoutes = require("./routes/auth");
 const profileRoutes = require("./routes/profiles");
 const portfolioRoutes = require("./routes/portfolios");
 const commentRoutes = require("./routes/comments");
-
+const followRoutes = require("./routes/follows");
 
 const { connectDB } = require("./config/db");
 
@@ -20,7 +20,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/profiles", profileRoutes);
 app.use("/api/portfolios", portfolioRoutes);
 app.use("/api/comments", commentRoutes);
-
+app.use("/api/follows", followRoutes);
 
 const PORT = process.env.PORT || 3000;
 
