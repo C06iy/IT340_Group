@@ -6,7 +6,8 @@ const authenticateToken = require("../middleware/authMiddleware");
 const {
     createPortfolio,
     findPortfolioByUserId,
-    updatePortfolio
+    updatePortfolio,
+    deletePortfolio
 } = require("../models/portfolio");
 
 // Create a new portfolio
@@ -115,5 +116,34 @@ router.put("/me", authenticateToken, async (req, res) => {
         });
     }
 });
+
+
+// Delete the logged-in user's portfolio
+router.delete("/me", authenticateToken, async (req, res) => {
+    const userId = req.auth.userId;
+
+    try {
+        const portfolio = await deletePortfolio(userId);
+
+        if (!portfolio) {
+            return res.status(404).json({
+                message: "Portfolio not found."
+            });
+        }
+
+        return res.status(200).json({
+            message: "Portfolio deleted successfully.",
+            portfolio
+        });
+
+    } catch (error) {
+        console.error("Portfolio deletion error:", error);
+
+        return res.status(500).json({
+            message: "An error occurred while deleting the portfolio."
+        });
+    }
+});
+
 
 module.exports = router;

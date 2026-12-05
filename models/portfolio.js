@@ -47,10 +47,23 @@ const updatePortfolio = async (userId, title, bio, linkedinUrl) => {
     return result.rows[0];
 };
 
+// Delete an existing portfolio
+const deletePortfolio = async (userId) => {
+    const query = `
+        DELETE FROM portfolios
+        WHERE user_id = $1
+        RETURNING *
+    `;
+
+    const result = await pool.query(query, [userId]);
+
+    return result.rows[0];
+};
 
 
 module.exports = {
     createPortfolio,
     findPortfolioByUserId,
-    updatePortfolio
+    updatePortfolio,
+    deletePortfolio
 };
