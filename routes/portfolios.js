@@ -5,19 +5,15 @@ const authenticateToken = require("../middleware/authMiddleware");
 
 const {
     createPortfolio,
-    findPortfolioByUserId
+    findPortfolioByUserId,
+    updatePortfolio
 } = require("../models/portfolio");
 
-// ==========================================
-// CREATE A NEW PORTFOLIO
-// POST /api/portfolios
-// ==========================================
-
+// Create a new portfolio
 router.post("/", authenticateToken, async (req, res) => {
     const { title, bio, linkedinUrl } = req.body;
     const userId = req.auth.userId;
 
-    // Validate portfolio title
     if (typeof title !== "string" || title.trim() === "") {
         return res.status(400).json({
             message: "A valid portfolio title is required."
@@ -25,7 +21,6 @@ router.post("/", authenticateToken, async (req, res) => {
     }
 
     try {
-        // Check whether the user already has a portfolio
         const existingPortfolio = await findPortfolioByUserId(userId);
 
         if (existingPortfolio) {
@@ -34,7 +29,6 @@ router.post("/", authenticateToken, async (req, res) => {
             });
         }
 
-        // Create the portfolio
         const portfolio = await createPortfolio(
             userId,
             title.trim(),
@@ -56,17 +50,11 @@ router.post("/", authenticateToken, async (req, res) => {
     }
 });
 
-
-// ==========================================
-// RETRIEVE THE LOGGED-IN USER'S PORTFOLIO
-// GET /api/portfolios/me
-// ==========================================
-
+// Retrieve the logged-in user's portfolio
 router.get("/me", authenticateToken, async (req, res) => {
     const userId = req.auth.userId;
 
     try {
-        // Find the user's portfolio
         const portfolio = await findPortfolioByUserId(userId);
 
         if (!portfolio) {
@@ -85,6 +73,45 @@ router.get("/me", authenticateToken, async (req, res) => {
 
         return res.status(500).json({
             message: "An error occurred while retrieving the portfolio."
+        });
+    }
+});
+
+// Update the logged-in user's portfolio
+router.put("/me", authenticateToken, async (req, res) => {
+    const { title, bio, linkedinUrl } = req.body;
+    const userId = req.auth.userId;
+
+    if (typeof title !== "string" || title.trim() === "") {
+        return res.status(400).json({
+            message: "A valid portfolio title is required."
+        });
+    }
+
+    try {
+        const portfolio = await updatePortfolio(
+            userId,
+            title.trim(),
+            bio,
+            linkedinUrl
+        );
+
+        if (!portfolio) {
+            return res.status(404).json({
+                message: "Portfolio not found."
+            });
+        }
+
+        return res.status(200).json({
+            message: "Portfolio updated successfully.",
+            portfolio
+        });
+
+    } catch (error) {
+        console.error("Portfolio update error:", error);
+
+        return res.status(500).json({
+            message: "An error occurred while updating the portfolio."
         });
     }
 });

@@ -29,7 +29,28 @@ const findPortfolioByUserId = async (userId) => {
 };
 
 
+// Update an existing portfolio
+const updatePortfolio = async (userId, title, bio, linkedinUrl) => {
+    const query = `
+        UPDATE portfolios
+        SET title = $2,
+            bio = $3,
+            linkedin_url = $4
+        WHERE user_id = $1
+        RETURNING *
+    `;
+
+    const values = [userId, title, bio, linkedinUrl];
+
+    const result = await pool.query(query, values);
+
+    return result.rows[0];
+};
+
+
+
 module.exports = {
     createPortfolio,
-    findPortfolioByUserId
+    findPortfolioByUserId,
+    updatePortfolio
 };
