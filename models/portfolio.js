@@ -61,9 +61,82 @@ const deletePortfolio = async (userId) => {
 };
 
 
+// Retrieve all public portfolios
+const findAllPortfolios = async () => {
+    const query = `
+        SELECT
+            portfolios.id,
+            portfolios.user_id,
+            portfolios.title,
+            portfolios.bio,
+            portfolios.linkedin_url,
+            portfolios.created_at,
+            users.username
+        FROM portfolios
+        JOIN users ON portfolios.user_id = users.id
+        ORDER BY portfolios.created_at DESC
+    `;
+
+    const result = await pool.query(query);
+
+    return result.rows;
+};
+
+// Retrieve a specific portfolio by ID
+const findPortfolioById = async (portfolioId) => {
+    const query = `
+        SELECT
+            portfolios.id,
+            portfolios.user_id,
+            portfolios.title,
+            portfolios.bio,
+            portfolios.linkedin_url,
+            portfolios.created_at,
+            users.username
+        FROM portfolios
+        JOIN users ON portfolios.user_id = users.id
+        WHERE portfolios.id = $1
+    `;
+
+    const result = await pool.query(query, [portfolioId]);
+
+    return result.rows[0];
+};
+
+// Search portfolios by title or username
+const searchPortfolios = async (searchTerm) => {
+    const query = `
+        SELECT
+            portfolios.id,
+            portfolios.user_id,
+            portfolios.title,
+            portfolios.bio,
+            portfolios.linkedin_url,
+            portfolios.created_at,
+            users.username
+        FROM portfolios
+        JOIN users ON portfolios.user_id = users.id
+        WHERE portfolios.title ILIKE $1
+           OR users.username ILIKE $1
+        ORDER BY portfolios.created_at DESC
+    `;
+
+    const result = await pool.query(
+        query,
+        [`%${searchTerm}%`]
+    );
+
+    return result.rows;
+};
+
+
+
 module.exports = {
     createPortfolio,
     findPortfolioByUserId,
     updatePortfolio,
-    deletePortfolio
+    deletePortfolio,
+    findAllPortfolios,
+    findPortfolioById,
+    searchPortfolios
 };

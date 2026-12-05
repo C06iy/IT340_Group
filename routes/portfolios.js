@@ -7,7 +7,10 @@ const {
     createPortfolio,
     findPortfolioByUserId,
     updatePortfolio,
-    deletePortfolio
+    deletePortfolio,
+    findAllPortfolios,
+    findPortfolioById,
+    searchPortfolios
 } = require("../models/portfolio");
 
 // Create a new portfolio
@@ -50,6 +53,89 @@ router.post("/", authenticateToken, async (req, res) => {
         });
     }
 });
+
+
+
+// Retrieve all public portfolios
+router.get("/", async (req, res) => {
+    try {
+        const portfolios = await findAllPortfolios();
+
+        return res.status(200).json({
+            message: "Portfolios retrieved successfully.",
+            portfolios
+        });
+
+    } catch (error) {
+        console.error("Portfolio retrieval error:", error);
+
+        return res.status(500).json({
+            message: "An error occurred while retrieving portfolios."
+        });
+    }
+});
+
+// Search public portfolios
+router.get("/search", async (req, res) => {
+    const { q } = req.query;
+
+    if (typeof q !== "string" || q.trim() === "") {
+        return res.status(400).json({
+            message: "A search term is required."
+        });
+    }
+
+    try {
+        const portfolios = await searchPortfolios(q.trim());
+
+        return res.status(200).json({
+            message: "Search completed successfully.",
+            portfolios
+        });
+
+    } catch (error) {
+        console.error("Portfolio search error:", error);
+
+        return res.status(500).json({
+            message: "An error occurred while searching portfolios."
+        });
+    }
+});
+
+// Retrieve a specific public portfolio
+router.get("/:id", async (req, res) => {
+    const portfolioId = Number(req.params.id);
+
+    if (!Number.isInteger(portfolioId) || portfolioId <= 0) {
+        return res.status(400).json({
+            message: "Invalid portfolio ID."
+        });
+    }
+
+    try {
+        const portfolio = await findPortfolioById(portfolioId);
+
+        if (!portfolio) {
+            return res.status(404).json({
+                message: "Portfolio not found."
+            });
+        }
+
+        return res.status(200).json({
+            message: "Portfolio retrieved successfully.",
+            portfolio
+        });
+
+    } catch (error) {
+        console.error("Portfolio retrieval error:", error);
+
+        return res.status(500).json({
+            message: "An error occurred while retrieving the portfolio."
+        });
+    }
+});
+
+
 
 // Retrieve the logged-in user's portfolio
 router.get("/me", authenticateToken, async (req, res) => {
