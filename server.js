@@ -7,6 +7,8 @@ const express = require("express");
 const authRoutes = require("./routes/auth");
 const profileRoutes = require("./routes/profiles");
 const portfolioRoutes = require("./routes/portfolios");
+const commentRoutes = require("./routes/comments");
+
 
 const { connectDB } = require("./config/db");
 
@@ -17,6 +19,8 @@ app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/profiles", profileRoutes);
 app.use("/api/portfolios", portfolioRoutes);
+app.use("/api/comments", commentRoutes);
+
 
 const PORT = process.env.PORT || 3000;
 
