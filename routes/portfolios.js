@@ -13,6 +13,31 @@ const {
     searchPortfolios
 } = require("../models/portfolio");
 
+// Validate LinkedIn profile URLs
+const isValidLinkedInUrl = (url) => {
+    if (url === undefined || url === null || url === "") {
+        return true;
+    }
+
+    if (typeof url !== "string") {
+        return false;
+    }
+
+    try {
+        const parsedUrl = new URL(url);
+
+        return (
+            parsedUrl.protocol === "https:" &&
+            (parsedUrl.hostname === "linkedin.com" ||
+             parsedUrl.hostname === "www.linkedin.com") &&
+            /^\/in\/[^/]+\/?$/.test(parsedUrl.pathname)
+        );
+
+    } catch {
+        return false;
+    }
+};
+
 // Create a new portfolio
 router.post("/", authenticateToken, async (req, res) => {
     const { title, bio, linkedinUrl } = req.body;
@@ -21,6 +46,12 @@ router.post("/", authenticateToken, async (req, res) => {
     if (typeof title !== "string" || title.trim() === "") {
         return res.status(400).json({
             message: "A valid portfolio title is required."
+        });
+    }
+
+    if (!isValidLinkedInUrl(linkedinUrl)) {
+        return res.status(400).json({
+            message: "Please provide a valid LinkedIn profile URL."
         });
     }
 
@@ -53,8 +84,6 @@ router.post("/", authenticateToken, async (req, res) => {
         });
     }
 });
-
-
 
 // Retrieve all public portfolios
 router.get("/", async (req, res) => {
@@ -102,6 +131,33 @@ router.get("/search", async (req, res) => {
     }
 });
 
+// Retrieve the logged-in user's portfolio
+router.get("/me", authenticateToken, async (req, res) => {
+    const userId = req.auth.userId;
+
+    try {
+        const portfolio = await findPortfolioByUserId(userId);
+
+        if (!portfolio) {
+            return res.status(404).json({
+                message: "Portfolio not found."
+            });
+        }
+
+        return res.status(200).json({
+            message: "Portfolio retrieved successfully.",
+            portfolio
+        });
+
+    } catch (error) {
+        console.error("Portfolio retrieval error:", error);
+
+        return res.status(500).json({
+            message: "An error occurred while retrieving the portfolio."
+        });
+    }
+});
+
 // Retrieve a specific public portfolio
 router.get("/:id", async (req, res) => {
     const portfolioId = Number(req.params.id);
@@ -135,35 +191,6 @@ router.get("/:id", async (req, res) => {
     }
 });
 
-
-
-// Retrieve the logged-in user's portfolio
-router.get("/me", authenticateToken, async (req, res) => {
-    const userId = req.auth.userId;
-
-    try {
-        const portfolio = await findPortfolioByUserId(userId);
-
-        if (!portfolio) {
-            return res.status(404).json({
-                message: "Portfolio not found."
-            });
-        }
-
-        return res.status(200).json({
-            message: "Portfolio retrieved successfully.",
-            portfolio
-        });
-
-    } catch (error) {
-        console.error("Portfolio retrieval error:", error);
-
-        return res.status(500).json({
-            message: "An error occurred while retrieving the portfolio."
-        });
-    }
-});
-
 // Update the logged-in user's portfolio
 router.put("/me", authenticateToken, async (req, res) => {
     const { title, bio, linkedinUrl } = req.body;
@@ -172,6 +199,12 @@ router.put("/me", authenticateToken, async (req, res) => {
     if (typeof title !== "string" || title.trim() === "") {
         return res.status(400).json({
             message: "A valid portfolio title is required."
+        });
+    }
+
+    if (!isValidLinkedInUrl(linkedinUrl)) {
+        return res.status(400).json({
+            message: "Please provide a valid LinkedIn profile URL."
         });
     }
 
@@ -203,7 +236,6 @@ router.put("/me", authenticateToken, async (req, res) => {
     }
 });
 
-
 // Delete the logged-in user's portfolio
 router.delete("/me", authenticateToken, async (req, res) => {
     const userId = req.auth.userId;
@@ -230,6 +262,5 @@ router.delete("/me", authenticateToken, async (req, res) => {
         });
     }
 });
-
 
 module.exports = router;
