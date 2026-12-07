@@ -15,6 +15,34 @@ const createPortfolio = async (userId, title, bio, linkedinUrl) => {
     return result.rows[0];
 };
 
+
+// Automatically initialize a portfolio for a user
+const initializePortfolio = async (userId) => {
+    const query = `
+        INSERT INTO portfolios (
+            user_id,
+            title,
+            bio,
+            linkedin_url
+        )
+        VALUES ($1, $2, $3, $4)
+        ON CONFLICT (user_id) DO NOTHING
+        RETURNING *
+    `;
+
+    const values = [
+        userId,
+        "My Portfolio",
+        "",
+        ""
+    ];
+
+    const result = await pool.query(query, values);
+
+    return result.rows[0] || await findPortfolioByUserId(userId);
+};
+
+
 // Find a portfolio belonging to a specific user
 const findPortfolioByUserId = async (userId) => {
     const query = `
@@ -129,14 +157,36 @@ const searchPortfolios = async (searchTerm) => {
     return result.rows;
 };
 
+// Retrieve a public portfolio by username
+const findPortfolioByUsername = async (username) => {
+    const query = `
+        SELECT
+            portfolios.id,
+            portfolios.user_id,
+            portfolios.title,
+            portfolios.bio,
+            portfolios.linkedin_url,
+            portfolios.created_at,
+            users.username
+        FROM portfolios
+        JOIN users ON portfolios.user_id = users.id
+        WHERE users.username = $1
+        AND users.is_verified = TRUE
+    `;
 
+    const result = await pool.query(query, [username]);
+
+    return result.rows[0];
+};
 
 module.exports = {
     createPortfolio,
+    initializePortfolio,
     findPortfolioByUserId,
     updatePortfolio,
     deletePortfolio,
     findAllPortfolios,
     findPortfolioById,
-    searchPortfolios
+    searchPortfolios,
+    findPortfolioByUsername
 };

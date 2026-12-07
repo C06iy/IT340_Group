@@ -1,18 +1,26 @@
-//File responsible for providing functions for requesting database operations related to users 
 
+// File responsible for database operations related to users
 
-const { pool } = require("../config/db"); //imports pool project from db.js
+const { pool } = require("../config/db");
 
-// Create a new user through an async function, back end is requesting this from database
-//known as parameterized queries, SQL injection protection. Separates SQL input from input code.
+// Create a new user with email verification pending
 const createUser = async (username, email, passwordHash) => {
     const query = `
-        INSERT INTO users (username, email, password_hash)
-        VALUES ($1, $2, $3) 
-        RETURNING id, username, email, created_at
+        INSERT INTO users (
+            username,
+            email,
+            password_hash,
+            is_verified
+        )
+        VALUES ($1, $2, $3, FALSE)
+        RETURNING id, username, email, created_at, is_verified
     `;
 
-    const values = [username, email, passwordHash];
+    const values = [
+        username,
+        email,
+        passwordHash
+    ];
 
     const result = await pool.query(query, values);
 
@@ -22,7 +30,12 @@ const createUser = async (username, email, passwordHash) => {
 // Find a user by username
 const findUserByUsername = async (username) => {
     const query = `
-        SELECT id, username, email, password_hash
+        SELECT
+            id,
+            username,
+            email,
+            password_hash,
+            is_verified
         FROM users
         WHERE username = $1
     `;
@@ -45,8 +58,22 @@ const findUserByUsernameOrEmail = async (username, email) => {
     return result.rows[0];
 };
 
+// Find a user by email
+const findUserByEmail = async (email) => {
+    const query = `
+        SELECT id, username, email, is_verified
+        FROM users
+        WHERE email = $1
+    `;
+
+    const result = await pool.query(query, [email]);
+
+    return result.rows[0];
+};
+
 module.exports = {
     createUser,
     findUserByUsername,
-    findUserByUsernameOrEmail
+    findUserByUsernameOrEmail,
+    findUserByEmail
 };

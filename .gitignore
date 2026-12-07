@@ -3,9 +3,18 @@ node_modules/
 
 # Environment variables and secrets
 .env
+.env.*
+!.env.example
 
 # Logs
+logs/
 *.log
+
+# Uploaded files
+uploads/
+
+# Backup files
+*.bak
 
 # Operating system files
 .DS_Store

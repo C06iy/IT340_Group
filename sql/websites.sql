@@ -1,0 +1,24 @@
+
+CREATE TABLE IF NOT EXISTS websites (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+
+    user_id INTEGER NOT NULL UNIQUE,
+
+    html_content TEXT NOT NULL DEFAULT '',
+    css_content TEXT NOT NULL DEFAULT '',
+
+    published_html TEXT NOT NULL DEFAULT '',
+    published_css TEXT NOT NULL DEFAULT '',
+
+    is_published BOOLEAN NOT NULL DEFAULT FALSE,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    published_at TIMESTAMPTZ,
+
+    CONSTRAINT fk_website_user
+        FOREIGN KEY (user_id)
+        REFERENCES users(id)
+        ON DELETE CASCADE
+);

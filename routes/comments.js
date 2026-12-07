@@ -1,7 +1,7 @@
-const express = require("express");
-const router = express.Router();
 
+const express = require("express");
 const authenticateToken = require("../middleware/authMiddleware");
+const logger = require("../config/logger");
 
 const {
     createComment,
@@ -9,31 +9,66 @@ const {
     deleteComment
 } = require("../models/comment");
 
-// Submit a comment and rating
+const router = express.Router();
+
+
+// Create a comment
 router.post("/:portfolioId", authenticateToken, async (req, res) => {
-    const { commentText, rating } = req.body;
-    const portfolioId = Number(req.params.portfolioId);
-    const userId = req.auth.userId;
-
-    if (!Number.isInteger(portfolioId) || portfolioId <= 0) {
-        return res.status(400).json({
-            message: "Invalid portfolio ID."
-        });
-    }
-
-    if (typeof commentText !== "string" || commentText.trim() === "") {
-        return res.status(400).json({
-            message: "A valid comment is required."
-        });
-    }
-
-    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-        return res.status(400).json({
-            message: "Rating must be an integer between 1 and 5."
-        });
-    }
-
     try {
+        const userId = req.auth.userId;
+        const portfolioId = Number(req.params.portfolioId);
+        const { commentText, rating } = req.body || {};
+
+        if (!Number.isSafeInteger(portfolioId) || portfolioId <= 0) {
+            logger.warn("Comment creation rejected", {
+                userId,
+                reason: "Invalid portfolio ID"
+            });
+
+            return res.status(400).json({
+                message: "Invalid portfolio ID."
+            });
+        }
+
+        if (
+            typeof commentText !== "string" ||
+            !commentText.trim()
+        ) {
+            logger.warn("Comment creation rejected", {
+                userId,
+                portfolioId,
+                reason: "Invalid comment text"
+            });
+
+            return res.status(400).json({
+                message: "Comment text is required."
+            });
+        }
+
+        if (commentText.trim().length > 2000) {
+            logger.warn("Comment creation rejected", {
+                userId,
+                portfolioId,
+                reason: "Comment exceeds character limit"
+            });
+
+            return res.status(400).json({
+                message: "Comment must not exceed 2000 characters."
+            });
+        }
+
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+            logger.warn("Comment creation rejected", {
+                userId,
+                portfolioId,
+                reason: "Invalid rating"
+            });
+
+            return res.status(400).json({
+                message: "Rating must be an integer between 1 and 5."
+            });
+        }
+
         const comment = await createComment(
             portfolioId,
             userId,
@@ -41,76 +76,108 @@ router.post("/:portfolioId", authenticateToken, async (req, res) => {
             rating
         );
 
+        logger.info("Comment created successfully", {
+            userId,
+            portfolioId,
+            commentId: comment.id
+        });
+
         return res.status(201).json({
-            message: "Comment submitted successfully.",
+            message: "Comment created successfully.",
             comment
         });
 
     } catch (error) {
-        console.error("Comment creation error:", error);
+        logger.error("Comment creation failed", {
+            userId: req.auth.userId,
+            errorCode: error.code || "UNKNOWN"
+        });
 
         return res.status(500).json({
-            message: "An error occurred while submitting the comment."
+            message: "An error occurred while creating the comment."
         });
     }
 });
 
+
 // Retrieve comments for a portfolio
 router.get("/:portfolioId", authenticateToken, async (req, res) => {
-    const portfolioId = Number(req.params.portfolioId);
-
-    if (!Number.isInteger(portfolioId) || portfolioId <= 0) {
-        return res.status(400).json({
-            message: "Invalid portfolio ID."
-        });
-    }
-
     try {
+        const portfolioId = Number(req.params.portfolioId);
+
+        if (!Number.isSafeInteger(portfolioId) || portfolioId <= 0) {
+            return res.status(400).json({
+                message: "Invalid portfolio ID."
+            });
+        }
+
         const comments = await findCommentsByPortfolioId(portfolioId);
 
         return res.status(200).json({
-            message: "Comments retrieved successfully.",
             comments
         });
 
     } catch (error) {
-        console.error("Comment retrieval error:", error);
+        logger.error("Comment retrieval failed", {
+            userId: req.auth.userId,
+            errorCode: error.code || "UNKNOWN"
+        });
 
         return res.status(500).json({
-            message: "An error occurred while retrieving comments."
+            message: "Unable to retrieve comments."
         });
     }
 });
 
-// Delete your own comment
+
+// Delete a comment
 router.delete("/:commentId", authenticateToken, async (req, res) => {
-    const commentId = Number(req.params.commentId);
-    const userId = req.auth.userId;
-
-    if (!Number.isInteger(commentId) || commentId <= 0) {
-        return res.status(400).json({
-            message: "Invalid comment ID."
-        });
-    }
-
     try {
+        const userId = req.auth.userId;
+        const commentId = Number(req.params.commentId);
+
+        if (!Number.isSafeInteger(commentId) || commentId <= 0) {
+            logger.warn("Comment deletion rejected", {
+                userId,
+                reason: "Invalid comment ID"
+            });
+
+            return res.status(400).json({
+                message: "Invalid comment ID."
+            });
+        }
+
         const comment = await deleteComment(commentId, userId);
 
         if (!comment) {
+            logger.warn("Comment deletion rejected", {
+                userId,
+                commentId,
+                reason: "Comment not found or unauthorized"
+            });
+
             return res.status(404).json({
-                message: "Comment not found or you do not have permission to delete it."
+                message: "Comment not found or unauthorized."
             });
         }
+
+        logger.info("Comment deleted successfully", {
+            userId,
+            commentId
+        });
 
         return res.status(200).json({
             message: "Comment deleted successfully."
         });
 
     } catch (error) {
-        console.error("Comment deletion error:", error);
+        logger.error("Comment deletion failed", {
+            userId: req.auth.userId,
+            errorCode: error.code || "UNKNOWN"
+        });
 
         return res.status(500).json({
-            message: "An error occurred while deleting the comment."
+            message: "Unable to delete comment."
         });
     }
 });

@@ -13,16 +13,7 @@ const pool = new Pool({
 
 //Uses an async function in order to connect to database without disrupting other Node.js processes
 const connectDB = async () => {
-    try {
-        const result = await pool.query("SELECT NOW()"); //sends SQL query to database for date and time
-
-        console.log("PostgreSQL connected successfully!"); //confirms connection
-        console.log("Database time:", result.rows[0].now);
-
-    } catch (error) {
-        console.error("PostgreSQL connection failed:", error.message);
-        process.exit(1); //Used to indicate an error and stop code execution
-    }
+    await pool.query("SELECT NOW()"); //sends SQL query to database for date and time
 };
 
 module.exports = { pool, connectDB }; //exports pool object and connectDB function for use in other files within back end
