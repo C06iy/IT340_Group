@@ -5,24 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sign in to Dossier</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body data-page="login">
 <div id="app" v-cloak>
-  <header class="bar">
-    <div class="bar-inner">
-      <a class="brand" href="index.html" aria-label="Dossier home">Dossier<small>.org</small></a>
-      <div class="mid"><p class="mid-text">Create your free website/profile here! &rarr;</p></div>
-      <div class="action"><a class="btn" href="register.html">Register</a></div>
-    </div>
-  </header>
-
+  <site-header mode="login"></site-header>
   <main class="auth">
     <div class="box">
       <p class="eyebrow">Welcome back!</p>
       <h1>Sign in</h1>
-      <!-- @submit.prevent = run submit() instead of letting the browser reload the page.
-           v-model keeps the input text and form.* in sync. -->
       <form novalidate @submit.prevent="submit">
         <div>
           <label for="loginUser">Username</label>
@@ -41,7 +32,7 @@
     </div>
   </main>
 </div>
-<script src="vue.global.prod.min.js"></script>
-<script src="script.js"></script>
+<script src="/vue.global.prod.min.js"></script>
+<script src="/script.js"></script>
 </body>
 </html>

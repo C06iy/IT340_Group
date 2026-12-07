@@ -5,50 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Dossier</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="/styles.css">
 </head>
-<!-- data-page tells script.js which Vue app to start on this page. -->
 <body data-page="home">
-<!-- v-cloak hides the raw {{ }} text until Vue has taken over (rule lives in styles.css). -->
 <div id="app" v-cloak>
-  <header class="bar">
-    <div class="bar-inner">
-      <a class="brand" href="index.html" aria-label="Dossier home">Dossier<small>.org</small></a>
-
-      <div class="mid">
-        <!-- Search box: typing calls GET /api/sites/search through the backend (deliverable 8). -->
-        <form class="search" role="search" autocomplete="off" @submit.prevent="show">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
-          <input type="search" placeholder="Search profiles, portfolios, LinkedIn" aria-label="Search profiles"
-                 :aria-expanded="String(open)" v-model="query" @input="show" @focus="show" @click="show">
-          <ul class="results" :hidden="!open">
-            <li class="hd">Profiles</li>
-            <li class="none" v-if="!query.trim()">Type a name, portfolio or LinkedIn link.</li>
-            <li class="none" v-else-if="loading">Searching...</li>
-            <li class="none" v-else-if="error">{{ error }}</li>
-            <li class="none" v-else-if="!results.length">No profiles found.</li>
-            <li class="row" v-for="p in results" :key="p.username">
-              <a class="u" :href="'site.html?u=' + p.username">{{ p.username }}.dossier.org</a>
-              <div class="d">{{ p.title || p.headline || 'No title yet' }}</div>
-              <div class="d links">
-                <a v-if="safeHref(p.linkedin_url)" :href="safeHref(p.linkedin_url)" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-                <a v-if="safeHref(p.portfolio_url)" :href="safeHref(p.portfolio_url)" target="_blank" rel="noopener noreferrer">Portfolio</a>
-              </div>
-            </li>
-          </ul>
-        </form>
-      </div>
-
-      <div class="action">
-        <template v-if="user">
-          <span class="who">{{ user.username }}</span>
-          <a class="btn" href="dashboard.html">My page</a>
-          <button class="btn ghost" type="button" @click="logout">Sign out</button>
-        </template>
-        <a class="btn" href="login.html" v-else>Login / Register</a>
-      </div>
-    </div>
-  </header>
+  <!-- The header (logo, search, login buttons) is one Vue component defined in script.js. -->
+  <site-header mode="search"></site-header>
 
   <main>
     <div class="wrap mission">
@@ -56,16 +18,24 @@
       <h2>Creating and hosting your work, no matter the medium, is paramount to expressing yourself. Your own website should <em>never limit you</em> in reflecting that.</h2>
     </div>
 
-    <!-- Deliverable 7: Neocities-style featured sites. Three small "windows" with no sites yet;
-         each one only redirects to the homepage. Plain HTML: no data, no API call. -->
+    <!-- Deliverable 7: the 3 FRESHEST sites, newest on the left. Each window is a live, scaled-down preview of the
+         owner's site (inside a locked-down sandboxed iframe) and sends you to that owner's PROFILE first.
+         Empty windows still link to the homepage. -->
     <section class="featured">
       <div class="wrap">
         <p class="eyebrow">Featured sites</p>
-        <h2>Coming soon: sites worth a look</h2>
+        <h2>Freshly created on Dossier</h2>
         <div class="win-grid">
-          <a class="win" href="index.html"><div class="win-bar"><i></i><i></i><i></i><span>site-1</span></div><div class="win-body">No featured site yet</div></a>
-          <a class="win" href="index.html"><div class="win-bar"><i></i><i></i><i></i><span>site-2</span></div><div class="win-body">No featured site yet</div></a>
-          <a class="win" href="index.html"><div class="win-bar"><i></i><i></i><i></i><span>site-3</span></div><div class="win-body">No featured site yet</div></a>
+          <template v-for="(s, i) in slots" :key="i">
+            <a class="win" v-if="s" :href="sitePath(s.username)" :title="'Open ' + s.username + '\'s profile'">
+              <div class="win-bar"><i></i><i></i><i></i><span>{{ s.username }}.dossier.org</span></div>
+              <div class="win-body"><iframe class="pv pv-small" sandbox="" :srcdoc="s.doc" tabindex="-1" aria-hidden="true" loading="lazy"></iframe></div>
+            </a>
+            <a class="win" v-else href="/index.html">
+              <div class="win-bar"><i></i><i></i><i></i><span>site-{{ i + 1 }}</span></div>
+              <div class="win-body empty">No featured site yet</div>
+            </a>
+          </template>
         </div>
       </div>
     </section>
@@ -86,9 +56,7 @@
     </section>
   </main>
 </div>
-
-<!-- Vue 3 from a CDN: no build step, so Apache only has to serve plain files. -->
-<script src="vue.global.prod.min.js"></script>
-<script src="script.js"></script>
+<script src="/vue.global.prod.min.js"></script>
+<script src="/script.js"></script>
 </body>
 </html>
