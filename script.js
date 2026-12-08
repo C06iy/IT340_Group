@@ -21,7 +21,7 @@
   const { createApp, ref, reactive, computed, onMounted } = Vue;
 
   /* Same-origin: '/api/...' goes to Apache, which proxies it to the backend (no CORS needed). */
-  const API_BASE = 'http://100.116.178.80:3000/';
+  const API_BASE = '';
 
   /* Same rules as the backend (routes/auth.js). Only for instant feedback; the server re-checks everything. */
   const USERNAME_RE = /^[a-zA-Z0-9_]{4,15}$/;
@@ -333,12 +333,23 @@
       busy.value = true; msg.text = 'Signing in...'; msg.kind = '';
       try {
         const d = await api('/api/auth/login', { method: 'POST', body: { username: form.username, password: form.password } });
-        saveSession(d.token, d.user);
-        msg.text = 'Signed in.'; msg.kind = 'ok';
-        const qs = next ? '?next=' + encodeURIComponent(next) : '';
-        window.location.href = d.user.verified
-          ? (next || sitePath(d.user.username))
-          : sitePath(d.user.username, 'verification') + qs;
+    sessionStorage.setItem(
+    'dossier_challenge',
+    JSON.stringify({
+        challengeId: d.challengeId,
+        purpose: 'login_verification',
+        username: form.username
+    })
+);
+
+msg.text = 'Verification code sent.';
+msg.kind = 'ok';
+
+const qs = next ? '?next=' + encodeURIComponent(next) : '';
+
+window.location.href =
+    sitePath(form.username, 'verification') + qs;
+
       } catch (e) { msg.text = e.message; msg.kind = 'err'; busy.value = false; }
     }
     return { form, msg, busy, submit };
@@ -346,51 +357,11 @@
 
   /* ---- Verification page: /site/<user>/verification (deliverable 2) ---- */
   function verifyPage() {
-    const uname = pathInfo().username;
-    const me = ref(getUser());
-    const code = ref(''), busy = ref(false), cooldown = ref(0);
-    const msg = reactive({ text: '', kind: '' });
-    const next = safeNext(new URLSearchParams(location.search).get('next'));
-    let ok = true;
+    let challenge = null;
 
-    /* Not logged in -> sign in first. Someone else's folder -> go to your own. Already verified -> go on. */
-    if (!getToken() || !me.value) { goLogin(); ok = false; }
-    else if (me.value.username !== uname) { window.location.replace(sitePath(me.value.username, 'verification')); ok = false; }
-    else if (me.value.verified === true) { window.location.replace(next || sitePath(me.value.username)); ok = false; }
-
-    function say(t, k) { msg.text = t; msg.kind = k || ''; }
-    function expired(e) { if (e.status === 401) { clearSession(); goLogin(); return true; } return false; }
-
-    async function submit() {
-      if (!/^\d{6}$/.test(code.value.trim())) return say('Enter the 6-digit code from your email.', 'err');
-      busy.value = true; say('Checking...');
-      try {
-        const d = await api('/api/auth/verify', { method: 'POST', body: { code: code.value.trim() } });
-        saveSession(d.token, d.user); /* the new token says verified:true, which unlocks the site */
-        say('Verified! Opening your page...', 'ok');
-        setTimeout(function () { window.location.href = next || sitePath(d.user.username); }, 600);
-      } catch (e) { if (!expired(e)) { say(e.message, 'err'); busy.value = false; } }
-    }
-
-    async function resend() {
-      say('Sending...');
-      try {
-        const d = await api('/api/auth/resend', { method: 'POST' });
-        say(d.message, d.emailSent ? 'ok' : 'err');
-        cooldown.value = 60;
-        const t = setInterval(function () { cooldown.value--; if (cooldown.value <= 0) clearInterval(t); }, 1000);
-      } catch (e) {
-        if (!expired(e)) {
-          say(e.message, 'err');
-          const m = /(\d+)s/.exec(e.message);
-          if (e.status === 429 && m) cooldown.value = Number(m[1]);
-        }
-      }
-    }
-    function logout() { clearSession(); window.location.href = '/index.html'; }
-    return { uname, code, busy, msg, cooldown, submit, resend, logout, ok };
-  }
-
+    try {
+        challenge = JSON.parse(
+            sessionStorage.getItem('dossier_challenge')
   /* ---- The actual website page: /site/<user>/view (deliverable 5) ---- */
   function viewPage() {
     const uname = pathInfo().username;
@@ -435,26 +406,46 @@
     }
 
     async function load() {
-      try {
-        let d;
-        try { d = await api('/api/portfolios/user/' + encodeURIComponent(uname)); }
-        catch (e) {
-          /* The owner's first visit after verifying: their site does not exist yet, so create it (POST /api/portfolios). */
-          if (e.status === 404 && me.value.username === uname) {
-            await api('/api/portfolios', { method: 'POST', body: { title: uname, bio: '', linkedinUrl: '' } });
-            d = await api('/api/portfolios/user/' + encodeURIComponent(uname));
-          } else throw e;
-        }
+    try {
+        const d = await api(
+            '/api/websites/' + encodeURIComponent(uname)
+        );
+
         portfolio.value = d.portfolio;
-        const uid = d.portfolio.user_id, pid = d.portfolio.id;
+
+        const uid = d.portfolio.user_id;
+        const pid = d.portfolio.id;
+
+        const owner = me.value.id === uid;
+
         const r = await Promise.all([
-          api('/api/follows/followers/' + uid), api('/api/follows/following/' + uid),
-          api('/api/comments/' + pid), api('/api/sitefiles/' + encodeURIComponent(uname))
+            api('/api/follows/followers/' + uid),
+            api('/api/follows/following/' + uid),
+            api('/api/comments/' + pid)
         ]);
-        followers.value = r[0].followers; following.value = r[1].following;
-        comments.value = r[2].comments; files.value = r[3].files;
-      } catch (e) { routeError(e); }
+
+        followers.value = r[0].followers  [];
+        following.value = r[1].following  [];
+        comments.value = r[2].comments  [];
+
+        if (owner) {
+            const data = await api('/api/websites/me');
+
+            files.value = {
+                'index.html': data.website?.html_content  '',
+                'style.css': data.website?.css_content  ''
+            };
+        } else {
+            files.value = {
+                'index.html': d.website?.published_html  '',
+                'style.css': d.website?.published_css || ''
+            };
+        }
+
+    } catch (e) {
+        routeError(e);
     }
+}
     onMounted(function () { if (getToken() && me.value && me.value.verified === true && uname) load(); });
 
     /* ----- follow / comment / share (deliverable 4: everyone, owner included) ----- */
