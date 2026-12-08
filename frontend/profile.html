@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Profile | Dossier</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<!-- Opened at /site/<username>. Same page for the owner and for visitors; owner-only buttons are hidden for
+     visitors AND the backend refuses visitors' edit requests, so hiding is not the security. -->
+<body data-page="profile">
+<div id="app" v-cloak>
+  <site-header mode="search"></site-header>
+
+  <p class="msg err wrap pad" v-if="loadError">{{ loadError }} <a href="/index.html">Back home</a></p>
+  <p class="msg wrap pad" v-else-if="!portfolio">Loading profile...</p>
+
+  <template v-if="portfolio">
+    <!-- ===== Banner: preview (top left), title, address, stats, buttons ===== -->
+    <section class="banner">
+      <div class="wrap banner-in">
+        <!-- Deliverable 5: clicking the preview opens the real website page (owner and visitors). -->
+        <a class="preview" :href="sitePath(uname, 'view')" title="Open the website">
+          <iframe class="pv pv-big" sandbox="" :srcdoc="previewDoc" tabindex="-1" aria-hidden="true"></iframe>
+          <span class="pv-hint">Open website &rarr;</span>
+        </a>
+        <div class="b-info">
+          <h1>{{ portfolio.title }}</h1>
+          <p class="b-url">{{ uname }}.dossier.org</p>
+          <ul class="b-stats">
+            <li><b>{{ followers.length }}</b><span>Followers</span></li>
+            <li><b>{{ following.length }}</b><span>Following</span></li>
+            <li><b>{{ comments.length }}</b><span>Comments</span></li>
+            <li><b>{{ average || '-' }}</b><span>Rating</span></li>
+          </ul>
+          <div class="row-btns">
+            <template v-if="isOwner">
+              <button class="btn" type="button" @click="openEditor">Edit Site</button>
+              <button class="btn" type="button" @click="openExport">Export PDF</button>
+            </template>
+            <button class="btn" type="button" v-else @click="toggleFollow">{{ isFollowing ? 'Following' : 'Follow' }}</button>
+            <button class="btn" type="button" @click="share">Share</button>
+          </div>
+          <p class="b-note" role="status">{{ actionMsg }}</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Body: comments on the left, profile details bottom right ===== -->
+    <div class="wrap grid-main">
+      <section class="feed">
+        <form class="postbox" @submit.prevent="postComment">
+          <textarea rows="3" maxlength="1000" placeholder="Post a comment..." aria-label="Comment" v-model="draft.text"></textarea>
+          <div class="row-btns">
+            <select aria-label="Rating" v-model.number="draft.rating">
+              <option :value="0">Rate this site</option>
+              <option v-for="n in 5" :key="n" :value="n">{{ stars(n) }} ({{ n }})</option>
+            </select>
+            <button class="btn" type="submit" :disabled="posting">Post</button>
+          </div>
+          <p class="msg" :class="cMsg.kind" role="status">{{ cMsg.text }}</p>
+        </form>
+
+        <p class="empty-feed" v-if="!comments.length">No comments yet. Be the first to leave one.</p>
+        <article class="comment" v-for="c in comments" :key="c.id">
+          <div class="meta">
+            <a :href="sitePath(c.username)">{{ c.username }}</a>
+            <span class="owner-tag" v-if="c.user_id === portfolio.user_id">owner</span>
+            <span class="stars">{{ stars(c.rating) }}</span>
+            <time>{{ formatDate(c.created_at) }}</time>
+            <button class="btn ghost small" type="button" v-if="c.user_id === me.id" @click="removeComment(c)">Delete</button>
+          </div>
+          <p>{{ c.comment_text }}</p>
+        </article>
+      </section>
+
+      <aside class="side">
+        <section class="card">
+          <div class="card-head">
+            <h2>Profile</h2>
+            <button class="btn ghost small" type="button" v-if="isOwner && !editing" @click="startEdit">Edit</button>
+          </div>
+
+          <dl class="facts" v-if="!editing">
+            <dt>Real name</dt><dd>{{ portfolio.real_name || 'Not shared' }}</dd>
+            <dt>Age</dt><dd>{{ age !== '' ? age : 'Not shared' }}</dd>
+            <dt>Birthday</dt><dd>{{ birthdayText || 'Not shared' }}</dd>
+            <dt>Occupation</dt><dd>{{ portfolio.occupation || 'Not shared' }}</dd>
+            <dt>Hobbies</dt><dd>{{ portfolio.hobbies || 'Not shared' }}</dd>
+            <dt>About</dt><dd class="pre">{{ portfolio.bio || 'Nothing yet' }}</dd>
+            <dt>LinkedIn</dt><dd><a v-if="safeHref(portfolio.linkedin_url)" :href="safeHref(portfolio.linkedin_url)" target="_blank" rel="noopener noreferrer">{{ portfolio.linkedin_url }}</a><span v-else>Not shared</span></dd>
+          </dl>
+
+          <!-- Owner-only edit form. Visitors never get this; the backend also refuses their PUT. -->
+          <form class="edit-form" v-else @submit.prevent="saveProfile">
+            <label for="f-title">Site title</label><input id="f-title" maxlength="80" v-model="form.title">
+            <label for="f-name">Real name</label><input id="f-name" maxlength="80" v-model="form.realName">
+            <label for="f-bday">Birthday (age is worked out from it)</label><input id="f-bday" type="date" v-model="form.birthday">
+            <label for="f-job">Occupation</label><input id="f-job" maxlength="80" v-model="form.occupation">
+            <label for="f-hobby">Hobbies</label><input id="f-hobby" maxlength="300" v-model="form.hobbies">
+            <label for="f-bio">About</label><textarea id="f-bio" rows="3" maxlength="2000" v-model="form.bio"></textarea>
+            <label for="f-li">LinkedIn link</label><input id="f-li" type="url" placeholder="https://linkedin.com/in/..." v-model.trim="form.linkedinUrl">
+            <div class="row-btns"><button class="btn small" type="submit">Save</button><button class="btn ghost small" type="button" @click="editing = false">Cancel</button></div>
+            <p class="msg" :class="formMsg.kind" role="status">{{ formMsg.text }}</p>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>Followers</h2>
+          <p class="hint" v-if="!followers.length">No followers yet.</p>
+          <ul class="plain"><li v-for="f in followers" :key="f.id"><a :href="sitePath(f.username)">{{ f.username }}</a></li></ul>
+        </section>
+        <section class="card">
+          <h2>Following</h2>
+          <p class="hint" v-if="!following.length">Not following anyone yet.</p>
+          <ul class="plain"><li v-for="f in following" :key="f.id"><a :href="sitePath(f.username)">{{ f.username }}</a></li></ul>
+        </section>
+      </aside>
+    </div>
+<!-- ===== Deliverable 7: Owner-only Freeform Website Builder (Vue Plug-and-Play + Raw HTML/CSS) ===== -->
+    <div class="modal" v-if="isOwner && editor.open" role="dialog" aria-modal="true" aria-label="Freeform Website Builder">
+      <div class="modal-box wide">
+        <div class="modal-head">
+          <h2>Freeform Website Creation Tools</h2>
+          <div class="tabs">
+            <button type="button" :class="{ on: editor.tab === 'builder' }" @click="editor.tab = 'builder'">Plug &amp; Play Builder</button>
+            <button type="button" :class="{ on: editor.tab === 'index.html' }" @click="editor.tab = 'index.html'">index.html<b v-if="isDirty('index.html')"> *</b></button>
+            <button type="button" :class="{ on: editor.tab === 'style.css' }" @click="editor.tab = 'style.css'">style.css<b v-if="isDirty('style.css')"> *</b></button>
+          </div>
+        </div>
+
+        <div class="editor-grid">
+          <!-- Tab 1: Vue.js Plug-and-Play Visual Builder -->
+          <div class="edit-form" v-if="editor.tab === 'builder'" style="max-height:420px;overflow:auto;padding-right:6px;">
+            <label>Site Banner Heading <input v-model="builder.heading" placeholder="Welcome to my Dossier site"></label>
+            <label>Subtitle / Tagline <input v-model="builder.subtitle" placeholder="Designer, Developer & Musician"></label>
+            <div class="row-btns">
+              <label>Background <input type="color" v-model="builder.themeBg"></label>
+              <label>Text <input type="color" v-model="builder.themeText"></label>
+              <label>Accent <input type="color" v-model="builder.themeAccent"></label>
+            </div>
+            <div class="row-btns">
+              <button class="btn ghost small" type="button" @click="addBlock('text')">+ Text Section</button>
+              <button class="btn ghost small" type="button" @click="addBlock('image')">+ Image</button>
+              <button class="btn ghost small" type="button" @click="addBlock('link')">+ Button Link</button>
+              <button class="btn ghost small" type="button" @click="addBlock('quote')">+ Quote</button>
+            </div>
+            <div class="block" v-for="(b, idx) in builder.blocks" :key="idx">
+              <div class="row-btns">
+                <span class="tag">{{ b.type }}</span>
+                <button class="btn ghost small" type="button" @click="removeBlock(idx)">Remove</button>
+              </div>
+              <template v-if="b.type === 'text'">
+                <input v-model="b.heading" placeholder="Section heading">
+                <textarea rows="2" v-model="b.body" placeholder="Paragraph text"></textarea>
+              </template>
+              <template v-else-if="b.type === 'image'">
+                <input v-model="b.url" placeholder="https://... image URL">
+                <input v-model="b.caption" placeholder="Image caption">
+              </template>
+              <template v-else-if="b.type === 'link'">
+                <input v-model="b.label" placeholder="Button text">
+                <input v-model="b.url" placeholder="https://... destination URL">
+              </template>
+              <template v-else-if="b.type === 'quote'">
+                <input v-model="b.text" placeholder="Featured quote">
+              </template>
+            </div>
+            <button class="btn small" type="button" @click="applyBuilderToCode">Apply Plug &amp; Play Layout to HTML/CSS</button>
+          </div>
+
+          <!-- Tab 2 & 3: Direct Raw HTML / CSS Editor -->
+          <textarea v-else class="code" spellcheck="false" aria-label="File contents" v-model="editor.drafts[editor.tab]"></textarea>
+
+          <!-- Live Sandboxed Preview -->
+          <iframe class="editor-preview" sandbox="" :srcdoc="editorDoc" title="Live preview"></iframe>
+        </div>
+
+        <p class="hint">Use the Plug &amp; Play Builder for quick visual blocks, or switch to index.html / style.css for full custom styling.</p>
+        <div class="row-btns">
+          <button class="btn small" type="button" :disabled="editor.saving" @click="saveFiles(['index.html', 'style.css'])">Save &amp; Publish Site</button>
+          <button class="btn ghost small" type="button" @click="openExport">Preview PDF export</button>
+          <button class="btn ghost small" type="button" @click="closeEditor">Close</button>
+          <span class="msg" :class="editor.kind" role="status">{{ editor.text }}</span>
+        </div>
+      </div>
+    </div>
+  </template>
+</div>
+<script src="/vue.global.prod.min.js"></script>
+<script src="/js/core.js"></script>
+<script src="/js/header.js"></script>
+<script src="/js/pages/profile.js"></script>
+</body>
+</html>

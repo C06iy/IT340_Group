@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Verify your email | Dossier</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<!-- Opened at /site/<username>/verification (Apache rewrites that address to this file). -->
+<body data-page="verify">
+<div id="app" v-cloak>
+  <site-header mode="plain"></site-header>
+  <main class="auth" v-if="ok">
+    <div class="box">
+      <p class="eyebrow">Account Verification</p>
+      <h1>Enter your code</h1>
+      <p class="hint">We emailed a 6-digit code to the address you registered with. Only that code opens your site.</p>
+      <form novalidate @submit.prevent="submit">
+        <div>
+          <label for="vcode">Verification Code</label>
+          <input id="vcode" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" v-model.trim="code">
+        </div>
+        <button class="btn wide" type="submit" :disabled="busy">Verify and open my site</button>
+        <p class="msg" :class="msg.kind" role="status">{{ msg.text }}</p>
+        <div class="row-btns">
+          <button class="btn ghost small" type="button" :disabled="cooldown > 0" @click="resend">{{ cooldown > 0 ? 'Resend code (' + cooldown + 's)' : 'Resend code' }}</button>
+          <button class="btn ghost small" type="button" @click="resend">Request another code</button>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
+<script src="/vue.global.prod.min.js"></script>
+<script src="/js/core.js"></script>
+<script src="/js/header.js"></script>
+<script src="/js/pages/verify.js"></script>
+</body>
+</html>

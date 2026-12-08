@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Register for Dossier</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-page="register">
+<div id="app" v-cloak>
+  <site-header mode="register"></site-header>
+  <main class="auth">
+    <div class="box">
+      <p class="eyebrow">Create your website/profile!</p>
+      <h1>Register</h1>
+      <form novalidate @submit.prevent="submit">
+        <div>
+          <label for="regUser">Username</label>
+          <div class="domain">
+            <input id="regUser" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="your-site-name" v-model.trim="form.username">
+            <span>.dossier.org</span>
+          </div>
+        </div>
+        <div>
+          <label for="regPass">Password</label>
+          <input id="regPass" name="password" type="password" autocomplete="new-password" v-model="form.password">
+        </div>
+        <div>
+          <label for="regEmail">Email</label>
+          <input id="regEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" v-model.trim="form.email">
+        </div>
+        <button class="btn wide" type="submit" :disabled="busy">Create My site/profile</button>
+        <p class="msg" :class="msg.kind" role="status">{{ msg.text }}</p>
+      </form>
+
+      <!-- Deliverable 1: Popup rendered directly underneath the registration portal -->
+      <div class="popup" :class="popup.kind" role="status" v-if="popup.show">
+        <p>{{ popup.text }}</p>
+        <a class="btn small" href="/login.html">Continue to sign in &rarr;</a>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="/vue.global.prod.min.js"></script>
+<script src="/js/core.js"></script>
+<script src="/js/header.js"></script>
+<script src="/js/pages/register.js"></script>
+</body>
+</html>
