@@ -118,58 +118,79 @@
         </section>
       </aside>
     </div>
-
-    <!-- ===== Owner-only: edit the website files ===== -->
-    <div class="modal" v-if="isOwner && editor.open" role="dialog" aria-modal="true" aria-label="Edit site files">
+<!-- ===== Deliverable 7: Owner-only Freeform Website Builder (Vue Plug-and-Play + Raw HTML/CSS) ===== -->
+    <div class="modal" v-if="isOwner && editor.open" role="dialog" aria-modal="true" aria-label="Freeform Website Builder">
       <div class="modal-box wide">
         <div class="modal-head">
-          <h2>Edit site files</h2>
+          <h2>Freeform Website Creation Tools</h2>
           <div class="tabs">
+            <button type="button" :class="{ on: editor.tab === 'builder' }" @click="editor.tab = 'builder'">Plug &amp; Play Builder</button>
             <button type="button" :class="{ on: editor.tab === 'index.html' }" @click="editor.tab = 'index.html'">index.html<b v-if="isDirty('index.html')"> *</b></button>
             <button type="button" :class="{ on: editor.tab === 'style.css' }" @click="editor.tab = 'style.css'">style.css<b v-if="isDirty('style.css')"> *</b></button>
           </div>
         </div>
+
         <div class="editor-grid">
-          <textarea class="code" spellcheck="false" aria-label="File contents" v-model="editor.drafts[editor.tab]"></textarea>
+          <!-- Tab 1: Vue.js Plug-and-Play Visual Builder -->
+          <div class="edit-form" v-if="editor.tab === 'builder'" style="max-height:420px;overflow:auto;padding-right:6px;">
+            <label>Site Banner Heading <input v-model="builder.heading" placeholder="Welcome to my Dossier site"></label>
+            <label>Subtitle / Tagline <input v-model="builder.subtitle" placeholder="Designer, Developer & Musician"></label>
+            <div class="row-btns">
+              <label>Background <input type="color" v-model="builder.themeBg"></label>
+              <label>Text <input type="color" v-model="builder.themeText"></label>
+              <label>Accent <input type="color" v-model="builder.themeAccent"></label>
+            </div>
+            <div class="row-btns">
+              <button class="btn ghost small" type="button" @click="addBlock('text')">+ Text Section</button>
+              <button class="btn ghost small" type="button" @click="addBlock('image')">+ Image</button>
+              <button class="btn ghost small" type="button" @click="addBlock('link')">+ Button Link</button>
+              <button class="btn ghost small" type="button" @click="addBlock('quote')">+ Quote</button>
+            </div>
+            <div class="block" v-for="(b, idx) in builder.blocks" :key="idx">
+              <div class="row-btns">
+                <span class="tag">{{ b.type }}</span>
+                <button class="btn ghost small" type="button" @click="removeBlock(idx)">Remove</button>
+              </div>
+              <template v-if="b.type === 'text'">
+                <input v-model="b.heading" placeholder="Section heading">
+                <textarea rows="2" v-model="b.body" placeholder="Paragraph text"></textarea>
+              </template>
+              <template v-else-if="b.type === 'image'">
+                <input v-model="b.url" placeholder="https://... image URL">
+                <input v-model="b.caption" placeholder="Image caption">
+              </template>
+              <template v-else-if="b.type === 'link'">
+                <input v-model="b.label" placeholder="Button text">
+                <input v-model="b.url" placeholder="https://... destination URL">
+              </template>
+              <template v-else-if="b.type === 'quote'">
+                <input v-model="b.text" placeholder="Featured quote">
+              </template>
+            </div>
+            <button class="btn small" type="button" @click="applyBuilderToCode">Apply Plug &amp; Play Layout to HTML/CSS</button>
+          </div>
+
+          <!-- Tab 2 & 3: Direct Raw HTML / CSS Editor -->
+          <textarea v-else class="code" spellcheck="false" aria-label="File contents" v-model="editor.drafts[editor.tab]"></textarea>
+
+          <!-- Live Sandboxed Preview -->
           <iframe class="editor-preview" sandbox="" :srcdoc="editorDoc" title="Live preview"></iframe>
         </div>
-        <p class="hint">style.css is applied to index.html automatically. Scripts and outside stylesheets are blocked for everyone's safety; pictures must be https links.</p>
+
+        <p class="hint">Use the Plug &amp; Play Builder for quick visual blocks, or switch to index.html / style.css for full custom styling.</p>
         <div class="row-btns">
-          <button class="btn small" type="button" :disabled="editor.saving" @click="saveFiles([editor.tab])">Save {{ editor.tab }}</button>
-          <button class="btn small" type="button" :disabled="editor.saving" @click="saveFiles(['index.html', 'style.css'])">Save both</button>
+          <button class="btn small" type="button" :disabled="editor.saving" @click="saveFiles(['index.html', 'style.css'])">Save &amp; Publish Site</button>
           <button class="btn ghost small" type="button" @click="openExport">Preview PDF export</button>
           <button class="btn ghost small" type="button" @click="closeEditor">Close</button>
           <span class="msg" :class="editor.kind" role="status">{{ editor.text }}</span>
         </div>
       </div>
     </div>
-
-    <!-- ===== Owner-only: PDF export preview ===== -->
-    <div class="modal" v-if="isOwner && exp.open" role="dialog" aria-modal="true" aria-label="Export to PDF">
-      <div class="modal-box">
-        <div class="modal-head"><h2>Export to PDF</h2></div>
-        <div class="row-btns export-opts">
-          <label>Paper <select v-model="exp.size"><option>A4</option><option>Letter</option></select></label>
-          <label>Orientation <select v-model="exp.orient"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
-          <label>Margin <select v-model.number="exp.margin"><option :value="0">None</option><option :value="10">10 mm</option><option :value="15">15 mm</option><option :value="25">25 mm</option></select></label>
-        </div>
-        <div class="sheet-wrap">
-          <div class="sheet" :style="{ width: sheet.boxW + 'px', height: sheet.boxH + 'px' }">
-            <iframe sandbox="" :srcdoc="exportPreviewDoc" title="Export preview"
-                    :style="{ width: sheet.pxW + 'px', height: sheet.pxH + 'px', transform: 'scale(' + sheet.scale + ')' }"></iframe>
-          </div>
-        </div>
-        <p class="hint">This is how page one will look. Not happy? Press Edit files, change it, and come back. In the print window that opens, choose <b>Save as PDF</b> as the destination.</p>
-        <div class="row-btns">
-          <button class="btn small" type="button" @click="doExport">Export PDF</button>
-          <button class="btn ghost small" type="button" @click="openEditor">Edit files</button>
-          <button class="btn ghost small" type="button" @click="exp.open = false">Close</button>
-        </div>
-      </div>
-    </div>
   </template>
 </div>
 <script src="/vue.global.prod.min.js"></script>
-<script src="/script.js"></script>
+<script src="/js/core.js"></script>
+<script src="/js/header.js"></script>
+<script src="/js/pages/profile.js"></script>
 </body>
 </html>
