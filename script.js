@@ -463,20 +463,20 @@ window.location.href =
             api('/api/comments/' + pid)
         ]);
 
-        followers.value = r[0].followers  [];
-	following.value = r[1].following  [];
-	comments.value = r[2].comments  [];
+        followers.value = r[0].followers || [];
+	following.value = r[1].following || [];
+	comments.value = r[2].comments || [];
 
 	if (owner) {
     	const data = await api('/api/websites/me');
 
     files.value = {
-        'index.html': data.website?.html_content  '',
-        'style.css': data.website?.css_content  ''
+        'index.html': data.website?.html_content || '',
+        'style.css': data.website?.css_content || ''
     };
 } else {
     files.value = {
-        'index.html': d.website?.published_html  '',
+        'index.html': d.website?.published_html || '',
         'style.css': d.website?.published_css || ''
     };
 }
