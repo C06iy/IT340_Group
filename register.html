@@ -34,15 +34,17 @@
         <p class="msg" :class="msg.kind" role="status">{{ msg.text }}</p>
       </form>
 
-      <!-- Deliverable 1: the popup that appears UNDER the registration portal after a successful sign-up. -->
+      <!-- Deliverable 1: Popup rendered directly underneath the registration portal -->
       <div class="popup" :class="popup.kind" role="status" v-if="popup.show">
         <p>{{ popup.text }}</p>
-        <a class="btn small" href="/login.html">Continue to sign in</a>
+        <a class="btn small" href="/login.html">Continue to sign in &rarr;</a>
       </div>
     </div>
   </main>
 </div>
 <script src="/vue.global.prod.min.js"></script>
-<script src="/script.js"></script>
+<script src="/js/core.js"></script>
+<script src="/js/header.js"></script>
+<script src="/js/pages/register.js"></script>
 </body>
 </html>

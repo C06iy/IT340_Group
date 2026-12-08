@@ -9,7 +9,6 @@
 </head>
 <body data-page="home">
 <div id="app" v-cloak>
-  <!-- The header (logo, search, login buttons) is one Vue component defined in script.js. -->
   <site-header mode="search"></site-header>
 
   <main>
@@ -18,22 +17,22 @@
       <h2>Creating and hosting your work, no matter the medium, is paramount to expressing yourself. Your own website should <em>never limit you</em> in reflecting that.</h2>
     </div>
 
-    <!-- Deliverable 7: the 3 FRESHEST sites, newest on the left. Each window is a live, scaled-down preview of the
-         owner's site (inside a locked-down sandboxed iframe) and sends you to that owner's PROFILE first.
-         Empty windows still link to the homepage. -->
+    <!-- Deliverable 9: Freshest subdomains created on Dossier (left = newest), clicking sends to owner profile first -->
     <section class="featured">
       <div class="wrap">
         <p class="eyebrow">Featured sites</p>
-        <h2>Freshly created on Dossier</h2>
+        <h2>Freshest subdomains created on Dossier</h2>
         <div class="win-grid">
           <template v-for="(s, i) in slots" :key="i">
-            <a class="win" v-if="s" :href="sitePath(s.username)" :title="'Open ' + s.username + '\'s profile'">
+            <a class="win" v-if="s" :href="sitePath(s.username)" :title="'Visit ' + s.username + '\'s subdomain profile'">
               <div class="win-bar"><i></i><i></i><i></i><span>{{ s.username }}.dossier.org</span></div>
-              <div class="win-body"><iframe class="pv pv-small" sandbox="" :srcdoc="s.doc" tabindex="-1" aria-hidden="true" loading="lazy"></iframe></div>
+              <div class="win-body">
+                <iframe class="pv pv-small" sandbox="" :srcdoc="s.doc" tabindex="-1" aria-hidden="true" loading="lazy"></iframe>
+              </div>
             </a>
-            <a class="win" v-else href="/index.html">
-              <div class="win-bar"><i></i><i></i><i></i><span>site-{{ i + 1 }}</span></div>
-              <div class="win-body empty">No featured site yet</div>
+            <a class="win" v-else href="/register.html">
+              <div class="win-bar"><i></i><i></i><i></i><span>available-slot-{{ i + 1 }}</span></div>
+              <div class="win-body empty">Claim this subdomain</div>
             </a>
           </template>
         </div>
@@ -57,6 +56,8 @@
   </main>
 </div>
 <script src="/vue.global.prod.min.js"></script>
-<script src="/script.js"></script>
+<script src="/js/core.js"></script>
+<script src="/js/header.js"></script>
+<script src="/js/pages/home.js"></script>
 </body>
 </html>
